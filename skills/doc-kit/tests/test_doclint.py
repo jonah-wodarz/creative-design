@@ -18,12 +18,16 @@ KIT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 
 class ProjectCase(unittest.TestCase):
     preset = "design"
     overrides = {}
+    require_domain = False
 
     def setUp(self):
         self.root = tempfile.mkdtemp()
         shutil.copytree(os.path.join(KIT, "tools"), os.path.join(self.root, "tools"))
         with open(os.path.join(KIT, "presets", self.preset + ".json"), encoding="utf-8") as f:
             cfg = json.load(f)
+        for spec in cfg["types"].values():  # the short fixtures carry no domain; PresetFindings checks it
+            if "domain" in spec["required"] and not self.require_domain:
+                spec["required"].remove("domain")
         cfg.update(self.overrides)
         self.write("tools/doclint.json", json.dumps(cfg, indent=2))
         self.write("tools/stale-terms.txt", "old fact \\d+ => use the new fact\n")
@@ -40,7 +44,7 @@ class ProjectCase(unittest.TestCase):
 
     def lint(self, *args):
         p = subprocess.run([sys.executable, "tools/doclint.py"] + list(args), cwd=self.root,
-                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True)
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, encoding="utf-8")
         self.assertNotIn("Traceback", p.stderr, p.stderr)
         return p.returncode, p.stdout
 
@@ -191,7 +195,7 @@ class DesignPreset(ProjectCase):
         self.write("docs/design/sales/inventory.md", SPEC + "- **INV-Q2** Untagged?\n- **INV-Q3** Blocks? `blocking`\n")
         out = self.lint()[1]
         self.assertFinding(out, "ERROR", "inventory.md", "question INV-Q2 must end with exactly one tag")
-        self.assertFinding(out, "ERROR", "inventory.md", "blocking question INV-Q3 is not listed")
+        self.assertFinding(out, "ERROR", "inventory.md", "question INV-Q3 is not listed")
         self.write("docs/planning/OPEN_QUESTIONS.md", "# Open questions\n- **INV-Q3** Blocks? · link\n")
         self.assertNotIn("INV-Q3 is not listed", self.lint()[1])
 
@@ -251,6 +255,55 @@ class DesignPreset(ProjectCase):
     def test_config_comments_ignored_and_version(self):
         rc, out = self.lint("--version")
         self.assertTrue(out.startswith("doclint "))
+
+
+class PresetFindings(ProjectCase):
+    """Checks added in 0.6.0."""
+    require_domain = True
+
+    def setUp(self):
+        super().setUp()
+        self.write("docs/CONVENTIONS.md", DESIGN_CONVENTIONS)
+        self.write("docs/GLOSSARY.md", GLOSSARY)
+
+    def lint_spec(self, body, status="drafting", domain="domain: sales\n"):
+        self.write("docs/design/sales/inventory.md",
+                   "---\nid: INV\ntitle: Inventory\ntype: spec\n" + domain + "layer: L2\nstatus: " + status +
+                   "\nupdated: 2026-10-01\n---\n# Inventory\n\n" + body)
+        return self.lint()[1]
+
+    def test_domain_is_required(self):
+        self.assertFinding(self.lint_spec("", domain=""), "ERROR", "inventory.md", "missing 'domain'")
+
+    def test_provisional_rule_cites_an_open_question(self):
+        rule = "## Provisional rules\n- **INV-R1** A part is reserved.{} `leaning`\n\n## Open questions\n- **INV-Q1** When? `minor`\n"
+        self.assertFinding(self.lint_spec(rule.format("")), "ERROR", "inventory.md", "must cite an open question")
+        self.assertFinding(self.lint_spec(rule.format(" (INV-Q7)")), "ERROR", "inventory.md", "cites INV-Q7, which is not")
+        self.assertNotIn("provisional", self.lint_spec(rule.format(" (INV-Q1)")))
+        self.assertFinding(self.lint_spec(rule.format(" (INV-Q1)"), status="settled"), "WARN", "inventory.md",
+                           "1 provisional rule(s) in a settled file")
+
+    def test_needs_build_questions_are_indexed(self):
+        self.write("docs/planning/OPEN_QUESTIONS.md", "# Open\n")
+        out = self.lint_spec("## Open questions\n- **INV-Q1** Is it fun? `needs-build`\n")
+        self.assertFinding(out, "ERROR", "inventory.md", "INV-Q1 is not listed")
+
+    def test_example_value_in_backticks_is_no_quantity(self):
+        rule = "## Rules\n- **INV-R1** A bar can hold half a part (`1.5`). `locked`\n"
+        self.assertNotIn("quantity", self.lint_spec(rule))
+        self.assertIn("quantity", self.lint_spec(rule.replace("`1.5`", "1.5 kg")))
+
+    @unittest.skipUnless(os.name == "nt", "drives exist on Windows only")
+    def test_system_map_on_another_drive(self):
+        sys.path.insert(0, os.path.join(KIT, "tools"))
+        import doclint
+        from unittest import mock
+        self.lint_spec("")
+        cfg = doclint.load_config(os.path.join(self.root, "tools", "doclint.json"))
+        with mock.patch.object(doclint.os.path, "relpath", side_effect=ValueError("path is on mount")):
+            project = mock.Mock(root=self.root, cfg=cfg)
+            with mock.patch.object(doclint, "system_map_data", return_value={"title": "t", "nodes": [1], "edges": []}):
+                self.assertEqual(doclint.write_system_map(project, os.path.join(self.root, "out.html")), 0)
 
 
 class EarlyQuantity(ProjectCase):
@@ -547,6 +600,7 @@ class VocabularyTags(ProjectCase):
         self.write("docs/CONVENTIONS.md", DESIGN_CONVENTIONS)
         self.write("docs/GLOSSARY.md", GLOSSARY)
         self.write("docs/decisions/sales/inventory.md", HISTORY)
+        self.write("docs/planning/OPEN_QUESTIONS.md", "# Open\n- **INV-Q2** Which rule holds?\n")
         text = SPEC.replace("status: settled", "status: validated") \
                    .replace(EarlyQuantity.ANCHOR, "- **INV-R2** Pickup is slower than delivery (INV-R3, INV-Q2). `conflicting`\n"
                             "- **INV-R3** Pickup is faster than delivery (INV-R2, INV-Q2). `conflicting`\n") \
@@ -630,7 +684,7 @@ class Playbooks(unittest.TestCase):
 
     def lint(self, root):
         p = subprocess.run([sys.executable, "tools/doclint.py"], cwd=root, stdout=subprocess.PIPE,
-                           stderr=subprocess.PIPE, universal_newlines=True)
+                           stderr=subprocess.PIPE, universal_newlines=True, encoding="utf-8")
         self.assertNotIn("Traceback", p.stderr, p.stderr)
         return p.returncode, p.stdout
 
@@ -677,7 +731,7 @@ class Playbooks(unittest.TestCase):
         with open(cfg_path, "w", encoding="utf-8") as f:
             json.dump(cfg, f)
         out = subprocess.run([sys.executable, "tools/doclint.py", "--map"], cwd=root, stdout=subprocess.PIPE,
-                             universal_newlines=True).stdout
+                             universal_newlines=True, encoding="utf-8").stdout
         self.assertIn("playbooks/deploy.md", out)
         self.assertNotIn("runs/deploy.md", out)
 
@@ -705,7 +759,7 @@ class Scaffold(unittest.TestCase):
                     with open(p, "w", encoding="utf-8") as fh:
                         fh.write(t.replace("YYYY-MM-DD", "2026-10-31"))
         p = subprocess.run([sys.executable, "tools/doclint.py"], cwd=root, stdout=subprocess.PIPE,
-                           stderr=subprocess.PIPE, universal_newlines=True)
+                           stderr=subprocess.PIPE, universal_newlines=True, encoding="utf-8")
         return p.returncode, p.stdout + p.stderr
 
     def test_basic_scaffold_is_clean(self):

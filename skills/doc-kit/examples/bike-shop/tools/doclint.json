@@ -1,5 +1,5 @@
 {
-  "_comment": "doc-kit preset 'design': design projects run with design-capture (specs + decision history, stable IDs, L0-L4). Copy to tools/doclint.json and adapt. Keys: CONFIG.md.",
+  "_comment": "doc-kit preset 'design': design projects run with the design skill (specs + decision history, stable IDs, L0-L4). Copy to tools/doclint.json and adapt. Keys: CONFIG.md.",
   "root": "..",
   "docs_dir": "docs",
   "skip_dirs": ["archive", "templates"],
@@ -8,12 +8,12 @@
   "id_scheme": {"code": "[A-Z]{3}", "rule": "R", "question": "Q", "decision_prefix": "D", "decision_digits": 3},
   "types": {
     "spec": {
-      "required": ["id", "title", "type", "layer", "status", "updated"],
+      "required": ["id", "title", "type", "domain", "layer", "status", "updated"],
       "enums_always": ["layer"],
       "id_matches_path": true
     },
-    "data": {"required": ["id", "title", "type", "status", "updated"], "id_matches_path": true},
-    "decisions": {"required": ["id", "title", "type", "updated"]},
+    "data": {"required": ["id", "title", "type", "domain", "status", "updated"], "id_matches_path": true},
+    "decisions": {"required": ["id", "title", "type", "domain", "updated"]},
     "registry": {"required": ["id", "title", "type", "updated"], "id_matches_path": true},
     "vision": {"required": ["id", "title", "type", "updated"], "id_matches_path": true},
     "ideas": {"required": ["id", "title", "type", "updated"], "id_matches_path": true},
@@ -41,7 +41,8 @@
     "rule": {
       "types": ["spec"],
       "values": ["locked", "leaning", "placeholder", "conflicting"],
-      "section_only": {"## provisional rules": "leaning"}
+      "section_only": {"## provisional rules": "leaning"},
+      "section_cites_question": ["settled", "validated", "locked"]
     },
     "question": {"types": ["spec"], "values": ["blocking", "major", "minor", "deferred", "needs-build"]}
   },
@@ -64,7 +65,7 @@
   "refs": {
     "exempt": {"exclude": ["decisions/", "CONVENTIONS.md", "planning/"], "include": ["planning/OPEN_QUESTIONS.md"]}
   },
-  "index": {"file": "planning/OPEN_QUESTIONS.md", "question_tags": ["blocking"]},
+  "index": {"file": "planning/OPEN_QUESTIONS.md", "question_tags": ["blocking", "needs-build"]},
   "expect_front_matter": {"include": ["design/", "decisions/"], "exclude_regex": "^decisions/\\d{4}-|^decisions/README\\.md$"},
   "map": {
     "columns": [["Code", "code"], ["System", "title"], ["Type", "type"], ["Layer", "layer"], ["Status", "status"], ["File", "link"]],

@@ -5,6 +5,7 @@ How the project is organized and where new work goes.
 ```
 <project>/
 ├─ README.md               ← overview + entry points
+├─ CLAUDE.md               ← what an assistant reads first
 ├─ PROJECT_STRUCTURE.md    ← this file
 ├─ docs/
 │  ├─ MAP.md               ← generated index of every doc
@@ -22,7 +23,7 @@ All structure and writing rules live in [`docs/CONVENTIONS.md`](docs/CONVENTIONS
 
 ## Where does X go?
 - A workflow worked out by trial and error → `docs/playbooks/<name>.md` (steps) + `docs/playbooks/runs/<name>.md` (what was tried and why). Templates: `docs/templates/`.
-- A new topic → its own file in the matching `docs/<area>/`, front matter from CONVENTIONS §3.
+- A new topic → its own file in the matching `docs/<area>/`, front matter from CONVENTIONS §2.
 - A new or renamed term → `docs/GLOSSARY.md`, in the same change.
 - An idea not yet worth a doc → one line in `docs/parking-lot.md`.
 - A finished review, audit or log → `docs/archive/`.

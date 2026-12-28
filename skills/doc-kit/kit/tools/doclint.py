@@ -23,7 +23,7 @@ import os
 import re
 import sys
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_CONFIG = os.path.join(HERE, "doclint.json")
@@ -670,6 +670,9 @@ def check_body(project, doc, report):
     section_tag = {k.lower(): v for k, v in rule_tags.get("section_only", {}).items()}  # heading -> tag
     tag_section = {v: k for k, v in section_tag.items()}
     seen_rules, seen_questions, tagged_questions = {}, {}, []
+    cites_question = rule_tag_on and rule_tags.get("section_cites_question")
+    cite_rx = re.compile(r"\((" + re.escape(code) + "-" + cfg["id_scheme"]["question"] + r"\d+)\)")
+    provisional = []  # (line, rule id, cited question id or None)
     early = early_quantity(cfg, doc)
     words = 0
     for n, line, fence, section in doc.walk():
@@ -714,6 +717,8 @@ def check_body(project, doc, report):
                 if tag is None:
                     report.error(doc.path, n, "rule {} must end with exactly one tag: {}".format(rid, ", ".join(values)))
                 elif section in section_tag:
+                    cite = cite_rx.search(line)
+                    provisional.append((n, rid, cite.group(1) if cite else None))
                     if tag != section_tag[section]:
                         report.error(doc.path, n, "rule {} in this section must be tagged `{}`".format(
                             rid, section_tag[section]))
@@ -733,6 +738,15 @@ def check_body(project, doc, report):
                     report.error(doc.path, n, "question {} must end with exactly one tag: {}".format(qid, ", ".join(values)))
                 else:
                     tagged_questions.append((n, qid, tag))
+    if cites_question:
+        for n, rid, qid in provisional:
+            if qid is None:
+                report.error(doc.path, n, "provisional rule {} must cite an open question of this file, e.g. ({})".format(
+                    rid, project.fmt_question.format(code, 1)))
+            elif qid not in seen_questions:
+                report.error(doc.path, n, "provisional rule {} cites {}, which is not an open question in this file".format(rid, qid))
+        if provisional and status in cites_question:
+            report.warn(doc.path, 0, "{} provisional rule(s) in a {} file; lock or resolve them".format(len(provisional), status))
     budget = cfg["word_budget"].get(kind)
     if budget and words > budget:
         report.warn(doc.path, 0, "{} words exceeds the ~{}-word budget; consider splitting".format(words, budget))
@@ -895,7 +909,11 @@ def write_system_map(project, out=None):
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     with open(out, "w", encoding="utf-8", newline="\n") as f:
         f.write(page)
-    print("wrote {} ({} systems, {} dependencies)".format(os.path.relpath(out, project.root).replace(os.sep, "/"),
+    try:
+        shown = os.path.relpath(out, project.root)
+    except ValueError:  # Windows: the page is on another drive
+        shown = os.path.abspath(out)
+    print("wrote {} ({} systems, {} dependencies)".format(shown.replace(os.sep, "/"),
                                                          len(data["nodes"]), len(data["edges"])))
     return 0
 

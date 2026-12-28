@@ -4,7 +4,7 @@ title: Orders
 type: spec
 domain: sales
 layer: L2
-status: settled
+status: drafting
 updated: 2026-11-10
 depends_on: [INV]
 ---

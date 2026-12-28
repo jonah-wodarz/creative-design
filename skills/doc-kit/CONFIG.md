@@ -44,7 +44,7 @@ Every `.md` under `root` is scanned (hidden folders excluded). Files without fro
 | Key | Meaning |
 |---|---|
 | `sections.<name>` | `{heading, allowed_status, exempt, message}`. `heading` is the lower-cased `## ` line. `allowed_status` errors if the section appears with another status; `exempt` skips prose/ID checks inside it |
-| `tags.rule` / `tags.question` | `{types, values}`: each rule/question line must end with exactly one tag. `rule.section_only` maps a section heading to the only tag allowed there (and only there) |
+| `tags.rule` / `tags.question` | `{types, values}`: each rule/question line must end with exactly one tag. `rule.section_only` maps a section heading to the only tag allowed there (and only there). `rule.section_cites_question` (list of statuses) makes each rule in such a section cite an open question of its own file, `(ORD-Q1)`, and warns when a file with one of these statuses still has such rules |
 | `prose.types` | Types the prose checks apply to |
 | `prose.checks` | Any of `heading_emoji`, `heading_date`, `changelog_heading`, `star`, `strikethrough`, `first_person` (inline code is ignored) |
 | `prose.patterns` | `[{regex, level: warn|error, message}]` custom line checks |
@@ -52,7 +52,7 @@ Every `.md` under `root` is scanned (hidden folders excluded). Files without fro
 | `coupling` | `{types, max_fan_out, parameter_section}`: foreign rule references, interface items, fan-out and cycles (warnings). Off when the key is absent. See below |
 | `word_budget` | `{type: words}` warning threshold (exempt sections excluded) |
 
-**`early_quantity`** keeps numbers out of rules above L3 (state an ordering or a tier, or tag the rule `placeholder`). Inline code, link targets and section references are ignored.
+**`early_quantity`** keeps numbers out of rules above L3 (state an ordering or a tier, or tag the rule `placeholder`). Inline code, link targets and section references are ignored, so an example value goes in backticks.
 
 | Key | Meaning | Default |
 |---|---|---|
