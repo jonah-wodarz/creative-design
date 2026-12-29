@@ -2,6 +2,10 @@
 
 Versions follow [SemVer](https://semver.org/). While the version is 0.x, any release may change behaviour.
 
+## 0.2.1 — No question limit in design
+- **Changed**
+  - `skills/design`: no fixed limit of three questions per reply; ask what the next step needs. `needs-build` now covers what only testing on a live build can answer.
+
 ## 0.2.0 — Three skills
 Rewritten for Claude Opus 5.6: five skills become three, with less than half the text.
 

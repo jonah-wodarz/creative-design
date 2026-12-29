@@ -1,7 +1,7 @@
 {
   "name": "creative-design",
   "displayName": "Creative Design",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Turn a stream of unstructured design ideas into a specification that stays consistent: layered facilitation, decision capture, a linted docs tree and visual handoff pages.",
   "author": {
     "name": "Jonah Wodarz",
