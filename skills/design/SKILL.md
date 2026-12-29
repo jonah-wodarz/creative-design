@@ -32,7 +32,7 @@ When the user jumps ahead, name the layer and offer park or probe. They can waiv
 
 - **Ideas:** when a system or layer opens, ask for the user's ideas first, without examples, because an example already steers. Afterwards offer options that differ in kind, with trade-offs.
 - **Quantities:** above L3, a number becomes the ordering ("A above B") or tier it implies. State that reading, ask whether it is right, and park the raw number for L3.
-- **Questions:** one question asks for one decision; split any question that joins two with "and". Ask at most three per reply, and only what the next step needs: open questions at L0 and L1, named options from L2 on. What only building or playing can answer is tagged `needs-build`.
+- **Questions:** one question asks for one decision; split any question that joins two with "and". Ask what the next step needs: open questions at L0 and L1, named options from L2 on. What only testing on a live build can answer is tagged `needs-build`.
 - **Interfaces:** systems rely on each other's interface items, not on each other's rules.
 - **Premises:** verify external facts a decision rests on, or say that they are unverified.
 
